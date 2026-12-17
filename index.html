@@ -145,6 +145,19 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .resolve-btn {
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      color: #166534;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .resolve-btn:hover {
+      background: #dcfce7;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td {
       text-align: left;
@@ -244,6 +257,7 @@
                 <th>Barcode</th>
                 <th>Varian</th>
                 <th>Status</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="ownerDupBody"></tbody>
@@ -438,6 +452,26 @@
       loadKioskStatus();
     }
 
+    async function resolveDuplicate(logId) {
+      if (!ownerUnlocked || !logId) return;
+      const note = prompt("Catatan tindak lanjut sales (opsional):", "Sudah ditindaklanjuti sales");
+      if (note === null) return;
+
+      const { error } = await sb
+        .from("scan_logs")
+        .update({
+          resolved_at: new Date().toISOString(),
+          resolved_note: note.trim() || null
+        })
+        .eq("id", logId);
+
+      if (error) {
+        alert("Gagal menandai selesai: " + error.message);
+        return;
+      }
+      await loadOwnerData();
+    }
+
     async function loadOwnerData() {
       const btn = document.getElementById("btnRefreshOwner");
       const statusEl = document.getElementById("ownerLastUpdated");
@@ -473,8 +507,9 @@
           <td>${d.barcode_code}</td>
           <td>${d.products?.variant_name || "-"}</td>
           <td><span class="badge-dup">DUPLIKAT</span></td>
+          <td><button class="resolve-btn" onclick="resolveDuplicate('${d.id}')">Selesai</button></td>
         </tr>
-      `).join("") || `<tr><td colspan="4">-</td></tr>`;
+      `).join("") || `<tr><td colspan="5">-</td></tr>`;
 
       if (btn) {
         btn.disabled = false;
