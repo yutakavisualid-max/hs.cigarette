@@ -210,9 +210,12 @@
     <!-- LAYAR OWNER: REKAP 1 BARIS PER SIKLUS & DUPLIKASI -->
     <div id="viewOwner" class="hidden">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <strong>Ringkasan Siklus</strong>
-          <button class="small-btn" onclick="loadOwnerData()">Refresh</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+          <div>
+            <strong>Ringkasan Siklus</strong>
+            <span id="ownerLastUpdated" style="font-size:12px; color:#6b7280; margin-left:6px;"></span>
+          </div>
+          <button id="btnRefreshOwner" class="small-btn" onclick="loadOwnerData()">Refresh</button>
         </div>
         <div style="overflow-x:auto;">
           <table>
@@ -436,9 +439,21 @@
     }
 
     async function loadOwnerData() {
+      const btn = document.getElementById("btnRefreshOwner");
+      const statusEl = document.getElementById("ownerLastUpdated");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Memuat...";
+      }
+
       const [{ data: summaries }, { data: dups }] = await Promise.all([
         sb.from("owner_cycle_summaries").select("*").order("completed_at", { ascending: false }).limit(30),
-        sb.from("scan_logs").select("scanned_at, barcode_code, products(variant_name)").eq("is_duplicate_flag", true).order("scanned_at", { ascending: false }).limit(20)
+        sb.from("scan_logs")
+          .select("id, scanned_at, barcode_code, products(variant_name)")
+          .eq("is_duplicate_flag", true)
+          .is("resolved_at", null)
+          .order("scanned_at", { ascending: false })
+          .limit(20)
       ]);
 
       document.getElementById("ownerSummaryBody").innerHTML = (summaries || []).map(r => `
@@ -460,6 +475,14 @@
           <td><span class="badge-dup">DUPLIKAT</span></td>
         </tr>
       `).join("") || `<tr><td colspan="4">-</td></tr>`;
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Refresh";
+      }
+      if (statusEl) {
+        statusEl.textContent = "• Diperbarui " + new Date().toLocaleTimeString("id-ID");
+      }
     }
 
     syncOwnerControls();
