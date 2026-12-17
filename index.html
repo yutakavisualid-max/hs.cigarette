@@ -146,13 +146,18 @@
 </head>
 <body>
   <div id="mainWrap" class="wrap">
-    <div class="top-bar">
-      <div class="tabs">
-        <button id="tabKiosk" class="tab-btn active" onclick="switchTab('kiosk')">Kios</button>
-        <button id="tabOwner" class="tab-btn" onclick="switchTab('owner')">Owner</button>
-      </div>
-      <select id="kioskSelect" onchange="loadKioskStatus()"></select>
-    </div>
+    <!-- Ganti bagian top-bar dengan area kosong pemicu rahasia + label Inspect -->
+<div class="top-bar">
+  <div id="secretTrigger" style="flex:1; min-height:36px; display:flex; align-items:center; gap:8px; user-select:none; cursor:pointer;" onclick="handleSecretTap()">
+    <span id="inspectBadge" class="hidden" style="font-size:12px; font-weight:700; color:#374151; background:#e5e7eb; padding:4px 10px; border-radius:999px;">
+      Inspect
+    </span>
+    <button id="tabOwner" class="tab-btn hidden" onclick="event.stopPropagation(); switchTab('owner')">Owner</button>
+    <button id="tabKiosk" class="tab-btn hidden" onclick="event.stopPropagation(); switchTab('kiosk')">Kios</button>
+  </div>
+  <select id="kioskSelect" onchange="loadKioskStatus()"></select>
+</div>
+
 
     <!-- LAYAR KIOS: 3 TOMBOL -->
     <div id="viewKiosk">
@@ -399,6 +404,45 @@
     }
 
     loadKiosList();
+const OWNER_PIN = "1234"; // Ganti dengan PIN pilihan owner
+let tapTimestamps = [];
+let ownerUnlocked = sessionStorage.getItem("owner_unlocked") === "1";
+
+function syncOwnerControls() {
+  document.getElementById("inspectBadge").classList.toggle("hidden", !ownerUnlocked);
+  document.getElementById("tabOwner").classList.toggle("hidden", !ownerUnlocked);
+  document.getElementById("tabKiosk").classList.toggle("hidden", !ownerUnlocked);
+}
+
+function handleSecretTap() {
+  if (ownerUnlocked) {
+    switchTab("owner");
+    return;
+  }
+
+  const now = Date.now();
+  tapTimestamps = tapTimestamps.filter((t) => now - t < 3000);
+  tapTimestamps.push(now);
+
+  if (tapTimestamps.length >= 3) {
+    tapTimestamps = [];
+    document.getElementById("inspectBadge").classList.remove("hidden");
+    const pin = prompt("Inspect — Masukkan PIN Owner:");
+    if (pin === OWNER_PIN) {
+      ownerUnlocked = true;
+      sessionStorage.setItem("owner_unlocked", "1");
+      syncOwnerControls();
+      switchTab("owner");
+    } else {
+      document.getElementById("inspectBadge").classList.add("hidden");
+      if (pin !== null) showFeedback("err", "PIN salah");
+    }
+  }
+}
+
+// Panggil saat halaman mulai dimuat
+syncOwnerControls();
+
   </script>
 </body>
 </html>
